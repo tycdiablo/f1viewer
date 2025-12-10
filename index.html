@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>F1 Personalizado 3D</title>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; }
+        #loading { position: absolute; top: 50%; left: 50%; color: white; transform: translate(-50%, -50%); font-family: sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="loading">Cargando tu F1...</div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "controls": "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+            "loader": "https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'controls';
+        import { GLTFLoader } from 'loader';
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111111);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(5, 2, 8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+
+        // --- ILUMINACIÓN (Crucial para modelos de Blender) ---
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5);
+        scene.add(hemiLight);
+        
+        const sunLight = new THREE.DirectionalLight(0xffffff, 2);
+        sunLight.position.set(5, 10, 7);
+        scene.add(sunLight);
+
+        // --- CARGAR TU MODELO DE BLENDER ---
+        const loader = new GLTFLoader();
+        loader.load(
+            'f1_model.glb', // <--- Asegurate que el nombre coincida exactamente
+            (gltf) => {
+                const model = gltf.scene;
+                scene.add(model);
+                document.getElementById('loading').style.display = 'none';
+                
+                // Centrar el auto automáticamente
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                model.position.sub(center);
+            },
+            (xhr) => { console.log((xhr.loaded / xhr.total * 100) + '% cargado'); },
+            (error) => { console.error('Error cargando el modelo', error); }
+        );
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
